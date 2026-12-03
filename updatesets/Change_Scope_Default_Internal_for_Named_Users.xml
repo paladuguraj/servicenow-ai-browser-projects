@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<unload unload_date="2026-12-03 16:29:36">
+<unload unload_date="2026-12-03 17:13:28">
 <sys_remote_update_set action="INSERT_OR_UPDATE">
 <application display_value="Global">global</application>
 <application_name>Global</application_name>
@@ -8,7 +8,7 @@
 <collisions/>
 <commit_date/>
 <deleted/>
-<description>Default Change Scope (u_scope) to Internal for members of group &quot;Change Scope Default Internal&quot;; External for everyone else. After commit on Production, add users to the group: rpaladugu, skashyap, pankaj.sharma, nilesh.kurade, rdervan, tlor.</description>
+<description>Default Change Scope (u_scope) to Internal for members of &quot;Change Scope Default Internal&quot;; External for others. Clears dictionary default. After Prod commit, add users to the group and have them re-login.</description>
 <name>Change Scope Default Internal for Named Users</name>
 <origin_sys_id>c5a7000000000000c5a7c0e000000002</origin_sys_id>
 <remote_base_update_set/>
@@ -16,11 +16,11 @@
 <remote_sys_id>c5a7000000000000c5a7c0e000000002</remote_sys_id>
 <state>loaded</state>
 <sys_created_by>rajesh_cursor</sys_created_by>
-<sys_created_on>2026-12-03 16:29:36</sys_created_on>
+<sys_created_on>2026-12-03 17:13:28</sys_created_on>
 <sys_id>c5a7000000000000c5a7c0e000000002</sys_id>
 <sys_mod_count>0</sys_mod_count>
 <sys_updated_by>rajesh_cursor</sys_updated_by>
-<sys_updated_on>2026-12-03 16:29:36</sys_updated_on>
+<sys_updated_on>2026-12-03 17:13:28</sys_updated_on>
 <update_set hid="c5a7000000000000c5a7c0e000000002"/>
 <update_source/>
 </sys_remote_update_set>
@@ -29,37 +29,11 @@
 <application display_value="Global">global</application>
 <category>customer</category>
 <comments/>
-<name>sys_user_group_3f577dfb2ff09b10d66be841bea4e36f</name>
-<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_user_group"><sys_user_group action="INSERT_OR_UPDATE"><active>true</active><cost_center/><default_assignee/><description>Members get Change Scope (u_scope) defaulted to Internal on new change requests. Everyone else defaults to External.</description><email/><exclude_manager>false</exclude_manager><include_members>false</include_members><manager/><name>Change Scope Default Internal</name><parent/><source/><sys_class_name>sys_user_group</sys_class_name><sys_created_by>rajesh_cursor</sys_created_by><sys_created_on>2026-12-03 16:29:18</sys_created_on><sys_id>3f577dfb2ff09b10d66be841bea4e36f</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Change Scope Default Internal</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_user_group_3f577dfb2ff09b10d66be841bea4e36f</sys_update_name><sys_updated_by>rajesh_cursor</sys_updated_by><sys_updated_on>2026-12-03 16:29:18</sys_updated_on><type/></sys_user_group></record_update>]]></payload>
-<payload_hash></payload_hash>
-<remote_update_set display_value="Change Scope Default Internal for Named Users">c5a7000000000000c5a7c0e000000002</remote_update_set>
-<replace_on_upgrade>false</replace_on_upgrade>
-<sys_created_by>rajesh_cursor</sys_created_by>
-<sys_created_on>2026-12-03 16:29:18</sys_created_on>
-<sys_id>c5a7c0e0000000000000000000000001</sys_id>
-<sys_mod_count>0</sys_mod_count>
-<sys_recorded_at>2026-12-03 16:29:18</sys_recorded_at>
-<sys_updated_by>rajesh_cursor</sys_updated_by>
-<sys_updated_on>2026-12-03 16:29:36</sys_updated_on>
-<table>sys_user_group</table>
-<target_name>Change Scope Default Internal</target_name>
-<type>Group</type>
-<update_domain>global</update_domain>
-<update_guid/>
-<update_guid_history/>
-<update_set display_value="Change Scope Default Internal for Named Users">c5a7000000000000c5a7c0e000000002</update_set>
-<view></view>
-</sys_update_xml>
-<sys_update_xml action="INSERT_OR_UPDATE">
-<action>INSERT_OR_UPDATE</action>
-<application display_value="Global">global</application>
-<category>customer</category>
-<comments/>
 <name>sys_script_d24784a22b8b8f5007a3fa95b891bf7b</name>
 <payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script"><sys_script action="INSERT_OR_UPDATE"><abort_action>false</abort_action><access>package_private</access><action_delete>false</action_delete><action_insert>true</action_insert><action_query>false</action_query><action_update>false</action_update><active>true</active><add_message>false</add_message><advanced>true</advanced><change_fields>false</change_fields><client_callable>false</client_callable><collection>change_request</collection><condition/><description>On insert, if u_scope is empty: Internal for members of "Change Scope Default Internal", otherwise External.</description><execute_function>false</execute_function><filter_condition/><is_rest>false</is_rest><message/><name>Set Change Scope Default by Group</name><order>100</order><priority>100</priority><rest_method/><rest_method_text/><rest_service/><rest_service_text/><rest_variables/><role_conditions/><script><![CDATA[(function executeRule(current, previous /*null when async*/) {
 
-	// Default Change Scope based on requester membership.
-	// Group "Change Scope Default Internal" → Internal; everyone else → External.
+	// Fill Change Scope only when empty.
+	// Members of "Change Scope Default Internal" → internal; everyone else → external.
 	if (current.u_scope)
 		return;
 
@@ -68,17 +42,17 @@
 	else
 		current.u_scope = 'external';
 
-})(current, previous);]]></script><sys_class_name>sys_script</sys_class_name><sys_created_by>cursor.user</sys_created_by><sys_created_on>2026-09-03 11:17:19</sys_created_on><sys_domain>global</sys_domain><sys_domain_path>/</sys_domain_path><sys_id>d24784a22b8b8f5007a3fa95b891bf7b</sys_id><sys_mod_count>3</sys_mod_count><sys_name>Set Change Scope Default by Group</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_script_d24784a22b8b8f5007a3fa95b891bf7b</sys_update_name><sys_updated_by>rajesh_cursor</sys_updated_by><sys_updated_on>2026-12-03 16:29:21</sys_updated_on><template/><when>before</when></sys_script><sys_translated_text action="delete_multiple" query="documentkey=d24784a22b8b8f5007a3fa95b891bf7b"/></record_update>]]></payload>
-<payload_hash>-476913124</payload_hash>
+})(current, previous);]]></script><sys_class_name>sys_script</sys_class_name><sys_created_by>cursor.user</sys_created_by><sys_created_on>2026-09-03 11:17:19</sys_created_on><sys_domain>global</sys_domain><sys_domain_path>/</sys_domain_path><sys_id>d24784a22b8b8f5007a3fa95b891bf7b</sys_id><sys_mod_count>4</sys_mod_count><sys_name>Set Change Scope Default by Group</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_script_d24784a22b8b8f5007a3fa95b891bf7b</sys_update_name><sys_updated_by>rajesh_cursor</sys_updated_by><sys_updated_on>2026-12-03 17:13:27</sys_updated_on><template/><when>before</when></sys_script><sys_translated_text action="delete_multiple" query="documentkey=d24784a22b8b8f5007a3fa95b891bf7b"/></record_update>]]></payload>
+<payload_hash>-1732455154</payload_hash>
 <remote_update_set display_value="Change Scope Default Internal for Named Users">c5a7000000000000c5a7c0e000000002</remote_update_set>
 <replace_on_upgrade>false</replace_on_upgrade>
 <sys_created_by>rajesh_cursor</sys_created_by>
-<sys_created_on>2026-12-03 16:29:21</sys_created_on>
-<sys_id>f06771733330db10f4c08dc91e5c7b2b</sys_id>
+<sys_created_on>2026-12-03 17:13:27</sys_created_on>
+<sys_id>7e7102f33370db10f4c08dc91e5c7b7e</sys_id>
 <sys_mod_count>0</sys_mod_count>
-<sys_recorded_at>1a23cbd329b0000001</sys_recorded_at>
+<sys_recorded_at>1a23ce590df0000001</sys_recorded_at>
 <sys_updated_by>rajesh_cursor</sys_updated_by>
-<sys_updated_on>2026-12-03 16:29:36</sys_updated_on>
+<sys_updated_on>2026-12-03 17:13:28</sys_updated_on>
 <table>change_request</table>
 <target_name>Set Change Scope Default by Group</target_name>
 <type>Business Rule</type>
@@ -109,7 +83,7 @@
 <sys_mod_count>0</sys_mod_count>
 <sys_recorded_at>1a23cbd337d0000001</sys_recorded_at>
 <sys_updated_by>rajesh_cursor</sys_updated_by>
-<sys_updated_on>2026-12-03 16:29:36</sys_updated_on>
+<sys_updated_on>2026-12-03 17:13:28</sys_updated_on>
 <table>change_request</table>
 <target_name>Change Scope: Set scratchpad for impleme</target_name>
 <type>Business Rule</type>
@@ -132,7 +106,9 @@
 	g_form.setDisplay('u_scope', true);
 	g_form.setReadOnly('u_scope', !isImplementer);
 
-	if (g_form.isNewRecord() && !g_form.getValue('u_scope')) {
+	// New records: always apply group-based default.
+	// (Dictionary used to default to external, which blocked Internal for group members.)
+	if (g_form.isNewRecord()) {
 		g_form.setValue('u_scope', defaultInternal ? 'internal' : 'external');
 	}
 
@@ -147,20 +123,77 @@
 			);
 		}
 	}
-}]]></script><sys_class_name>sys_script_client</sys_class_name><sys_created_by>cursor.user</sys_created_by><sys_created_on>2026-10-06 10:23:50</sys_created_on><sys_domain>global</sys_domain><sys_domain_path>/</sys_domain_path><sys_id>f8873d012bff4350efa0f95ed891bf19</sys_id><sys_mod_count>3</sys_mod_count><sys_name>Change Scope: Edit and guidance for Impl</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_script_client_f8873d012bff4350efa0f95ed891bf19</sys_update_name><sys_updated_by>rajesh_cursor</sys_updated_by><sys_updated_on>2026-12-03 16:29:22</sys_updated_on><table>change_request</table><type>onLoad</type><ui_type>10</ui_type><view/></sys_script_client></record_update>]]></payload>
-<payload_hash>-1826691283</payload_hash>
+}]]></script><sys_class_name>sys_script_client</sys_class_name><sys_created_by>cursor.user</sys_created_by><sys_created_on>2026-10-06 10:23:50</sys_created_on><sys_domain>global</sys_domain><sys_domain_path>/</sys_domain_path><sys_id>f8873d012bff4350efa0f95ed891bf19</sys_id><sys_mod_count>4</sys_mod_count><sys_name>Change Scope: Edit and guidance for Impl</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_script_client_f8873d012bff4350efa0f95ed891bf19</sys_update_name><sys_updated_by>rajesh_cursor</sys_updated_by><sys_updated_on>2026-12-03 17:13:27</sys_updated_on><table>change_request</table><type>onLoad</type><ui_type>10</ui_type><view/></sys_script_client></record_update>]]></payload>
+<payload_hash>-1681587194</payload_hash>
 <remote_update_set display_value="Change Scope Default Internal for Named Users">c5a7000000000000c5a7c0e000000002</remote_update_set>
 <replace_on_upgrade>false</replace_on_upgrade>
 <sys_created_by>rajesh_cursor</sys_created_by>
-<sys_created_on>2026-12-03 16:29:22</sys_created_on>
-<sys_id>496771733330db10f4c08dc91e5c7b42</sys_id>
+<sys_created_on>2026-12-03 17:13:27</sys_created_on>
+<sys_id>7e7102f33370db10f4c08dc91e5c7b87</sys_id>
 <sys_mod_count>0</sys_mod_count>
-<sys_recorded_at>1a23cbd345c0000001</sys_recorded_at>
+<sys_recorded_at>1a23ce591bf0000001</sys_recorded_at>
 <sys_updated_by>rajesh_cursor</sys_updated_by>
-<sys_updated_on>2026-12-03 16:29:36</sys_updated_on>
+<sys_updated_on>2026-12-03 17:13:28</sys_updated_on>
 <table>change_request</table>
 <target_name>Change Scope: Edit and guidance for Impl</target_name>
 <type>Client Script</type>
+<update_domain>global</update_domain>
+<update_guid/>
+<update_guid_history/>
+<update_set display_value="Change Scope Default Internal for Named Users">c5a7000000000000c5a7c0e000000002</update_set>
+<view></view>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_dictionary_change_request_u_scope</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update><sys_dictionary action="INSERT_OR_UPDATE" element="u_scope" table="change_request"><active>true</active><array>false</array><attributes>edge_encryption_enabled=true</attributes><audit>false</audit><calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]></calculation><choice>3</choice><choice_field/><choice_table/><column_label>Scope</column_label><comments/><create_roles/><default_value/><defaultsort/><delete_roles/><dependent/><dependent_on_field/><display>false</display><dynamic_creation>false</dynamic_creation><dynamic_creation_script/><dynamic_default_value/><dynamic_ref_qual/><element>u_scope</element><element_reference>false</element_reference><foreign_database/><formula/><function_definition/><function_field>false</function_field><internal_type display_value="Choice">choice</internal_type><mandatory>false</mandatory><max_length>40</max_length><name>change_request</name><next_element/><primary>false</primary><read_only>false</read_only><read_only_option/><read_roles/><reference/><reference_cascade_rule/><reference_floats>false</reference_floats><reference_key/><reference_qual/><reference_qual_condition/><reference_type/><spell_check>false</spell_check><staged>false</staged><sys_class_name>sys_dictionary</sys_class_name><sys_created_by>skashyap</sys_created_by><sys_created_on>2026-08-25 10:39:23</sys_created_on><sys_id>ac38e9af2bbe0b90efa0f95ed891bf40</sys_id><sys_name>Scope</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_dictionary_change_request_u_scope</sys_update_name><sys_updated_by>rajesh_cursor</sys_updated_by><sys_updated_on>2026-12-03 17:13:26</sys_updated_on><table_reference>false</table_reference><text_index>false</text_index><unique>false</unique><use_dependent_field>false</use_dependent_field><use_dynamic_default>false</use_dynamic_default><use_reference_qualifier>simple</use_reference_qualifier><virtual>false</virtual><virtual_type>script</virtual_type><widget/><write_roles/><xml_view>false</xml_view></sys_dictionary></record_update>]]></payload>
+<payload_hash>-1625842925</payload_hash>
+<remote_update_set display_value="Change Scope Default Internal for Named Users">c5a7000000000000c5a7c0e000000002</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>rajesh_cursor</sys_created_by>
+<sys_created_on>2026-12-03 17:13:27</sys_created_on>
+<sys_id>ae7102f33370db10f4c08dc91e5c7b74</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a23ce58f890000001</sys_recorded_at>
+<sys_updated_by>rajesh_cursor</sys_updated_by>
+<sys_updated_on>2026-12-03 17:13:28</sys_updated_on>
+<table>change_request</table>
+<target_name>Change Request.Scope</target_name>
+<type>Dictionary</type>
+<update_domain>global</update_domain>
+<update_guid/>
+<update_guid_history/>
+<update_set display_value="Change Scope Default Internal for Named Users">c5a7000000000000c5a7c0e000000002</update_set>
+<view></view>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_user_group_3f577dfb2ff09b10d66be841bea4e36f</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_user_group"><sys_user_group action="INSERT_OR_UPDATE"><active>true</active><description>Members get Change Scope (u_scope) defaulted to Internal on new change requests. Everyone else defaults to External.</description><exclude_manager>false</exclude_manager><include_members>false</include_members><name>Change Scope Default Internal</name><sys_class_name>sys_user_group</sys_class_name><sys_created_by>rajesh_cursor</sys_created_by><sys_created_on>2026-12-03 16:29:18</sys_created_on><sys_id>3f577dfb2ff09b10d66be841bea4e36f</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Change Scope Default Internal</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_user_group_3f577dfb2ff09b10d66be841bea4e36f</sys_update_name><sys_updated_by>rajesh_cursor</sys_updated_by><sys_updated_on>2026-12-03 16:29:18</sys_updated_on></sys_user_group></record_update>]]></payload>
+<payload_hash></payload_hash>
+<remote_update_set display_value="Change Scope Default Internal for Named Users">c5a7000000000000c5a7c0e000000002</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>rajesh_cursor</sys_created_by>
+<sys_created_on>2026-12-03 16:29:18</sys_created_on>
+<sys_id>c5a7c0e0000000000000000000000001</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>2026-12-03 16:29:18</sys_recorded_at>
+<sys_updated_by>rajesh_cursor</sys_updated_by>
+<sys_updated_on>2026-12-03 17:13:28</sys_updated_on>
+<table>sys_user_group</table>
+<target_name>Change Scope Default Internal</target_name>
+<type>Group</type>
 <update_domain>global</update_domain>
 <update_guid/>
 <update_guid_history/>
