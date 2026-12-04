@@ -336,7 +336,8 @@ CSATDashboard.prototype = {
 
     /**
      * Answer distribution per rating question from asmt_metric_result. Every
-     * answer option is listed, highest value first, including ones nobody chose.
+     * current answer option is listed, highest value first, including ones
+     * nobody chose.
      */
     _questions: function(conditions) {
         var questions = {};
@@ -347,6 +348,7 @@ CSATDashboard.prototype = {
         ga.addAggregate('COUNT');
         ga.groupBy('metric');
         ga.groupBy('metric_definition');
+        ga.groupBy('actual_value');
         ga.query();
         while (ga.next()) {
             var metricId = ga.getValue('metric');
@@ -355,14 +357,15 @@ CSATDashboard.prototype = {
                     sys_id: metricId,
                     name: ga.metric.getDisplayValue(),
                     survey: ga.metric.metric_type.getDisplayValue(),
-                    answers: {},
-                    total: 0
+                    answers: []
                 };
                 order.push(metricId);
             }
-            var count = parseInt(ga.getAggregate('COUNT'), 10);
-            questions[metricId].answers[ga.getValue('metric_definition') || ''] = count;
-            questions[metricId].total += count;
+            questions[metricId].answers.push({
+                definition: ga.getValue('metric_definition') || '',
+                value: ga.getValue('actual_value'),
+                count: parseInt(ga.getAggregate('COUNT'), 10)
+            });
         }
 
         var self = this;
@@ -371,24 +374,44 @@ CSATDashboard.prototype = {
         });
     },
 
+    /**
+     * An answer counts towards the option it was given against. When that
+     * option has since been deleted (the reference is cleared), it counts
+     * towards the current option with the same value. Anything left, such as
+     * the 0 that New Numeric Scale used to record for "not answered", has no
+     * current option and is kept out of the counts and the average.
+     */
     _questionBars: function(question) {
         var options = [];
-        var seen = {};
+        var byId = {};
+        var byValue = {};
         var def = new GlideRecord('asmt_metric_definition');
         def.addQuery('metric', question.sys_id);
         def.query();
         while (def.next()) {
-            seen[def.getUniqueValue()] = true;
-            options.push({
+            var option = {
                 label: def.getValue('display'),
                 value: parseFloat(def.getValue('value')) || 0,
-                count: question.answers[def.getUniqueValue()] || 0
-            });
+                count: 0
+            };
+            byId[def.getUniqueValue()] = option;
+            byValue[String(option.value)] = option;
+            options.push(option);
         }
-        for (var id in question.answers) {
-            if (!seen[id])
-                options.push({ label: id ? '(retired option)' : '(no option)', value: 0, count: question.answers[id] });
-        }
+
+        var total = 0;
+        var excluded = 0;
+        question.answers.forEach(function(answer) {
+            var target = byId[answer.definition];
+            if (!target && answer.value !== null && answer.value !== '')
+                target = byValue[String(parseFloat(answer.value))];
+            if (target) {
+                target.count += answer.count;
+                total += answer.count;
+            } else {
+                excluded += answer.count;
+            }
+        });
         options.sort(function(a, b) { return b.value - a.value; });
 
         var weighted = 0;
@@ -396,11 +419,13 @@ CSATDashboard.prototype = {
         options.forEach(function(option) {
             weighted += option.value * option.count;
             if (option.value > top) top = option.value;
-            option.percent = question.total ? Math.round((option.count / question.total) * 1000) / 10 : 0;
+            option.percent = total ? Math.round((option.count / total) * 1000) / 10 : 0;
         });
+        question.total = total;
         return {
             name: question.name,
             survey: question.survey,
+            excluded: excluded,
             total: question.total,
             average: question.total ? Math.round((weighted / question.total) * 100) / 100 : null,
             maxValue: top,
@@ -596,12 +621,10 @@ CSATDashboard.prototype = {
             var question = gr.metric.getDisplayValue();
             if (columns.indexOf(question) == -1)
                 columns.push(question);
-            var value = gr.getValue('string_value');
-            if (!value && !gr.metric_definition.nil())
-                value = gr.metric_definition.getDisplayValue();
-            if (!value)
-                value = gr.getValue('actual_value') || '';
-            if (value == this.UNANSWERED)
+            var value = this.RATING_TYPES.split(',').indexOf(gr.metric.datatype + '') != -1
+                ? this._ratingLabel(gr)
+                : gr.getValue('string_value') || gr.getValue('actual_value') || '';
+            if (!value || value == this.UNANSWERED)
                 continue;
             var instance = gr.getValue('instance');
             byInstance[instance] = byInstance[instance] || {};
@@ -716,7 +739,8 @@ CSATDashboard.prototype = {
                 var optionMax = maxOf(q.options, function(o) { return o.count; });
                 html.push('<h3>' + esc(q.name) + ' <span class="meta">' + esc(q.survey) +
                     (q.average !== null ? ' &middot; average ' + q.average + (q.maxValue ? ' / ' + q.maxValue : '') : '') +
-                    ' &middot; ' + q.total + ' answers</span></h3>');
+                    ' &middot; ' + q.total + ' answers' +
+                    (q.excluded ? ' &middot; ' + q.excluded + ' not counted (no current answer option)' : '') + '</span></h3>');
                 html.push('<table><tr><th>Answer</th><th>Count</th><th>%</th><th class="b"></th></tr>');
                 q.options.forEach(function(o) {
                     html.push('<tr><td>' + esc(o.label) + '</td><td class="n">' + o.count + '</td><td class="n">' + o.percent + '%</td><td class="b">' + bar(o.count, optionMax, '#0b5cab') + '</td></tr>');
@@ -745,7 +769,7 @@ CSATDashboard.prototype = {
         return html.join('');
     },
 
-    // The first rating question answered, shown as "label (value)".
+    // The first rating question answered, shown as "question: answer".
     _primaryRating: function(instanceId) {
         var gr = new GlideRecord('asmt_metric_result');
         gr.addQuery('instance', instanceId);
@@ -755,8 +779,34 @@ CSATDashboard.prototype = {
         gr.query();
         if (!gr.next())
             return '';
-        var label = gr.metric_definition.getDisplayValue();
-        return gr.metric.getDisplayValue() + ': ' + (label || gr.getValue('actual_value'));
+        var label = this._ratingLabel(gr);
+        return label ? gr.metric.getDisplayValue() + ': ' + label : '';
+    },
+
+    /**
+     * The answer option a rating result was given against, by reference or,
+     * when that option was deleted, by value. Empty when no current option
+     * matches, the same rule the answer chart uses.
+     */
+    _ratingLabel: function(result) {
+        var label = result.metric_definition.nil() ? '' : result.metric_definition.getDisplayValue();
+        if (label)
+            return label;
+        var value = result.getValue('actual_value');
+        if (value === null || value === '')
+            return '';
+        var metricId = result.getValue('metric');
+        this._optionLabels = this._optionLabels || {};
+        if (!this._optionLabels[metricId]) {
+            var labels = {};
+            var def = new GlideRecord('asmt_metric_definition');
+            def.addQuery('metric', metricId);
+            def.query();
+            while (def.next())
+                labels[String(parseFloat(def.getValue('value')) || 0)] = def.getValue('display');
+            this._optionLabels[metricId] = labels;
+        }
+        return this._optionLabels[metricId][String(parseFloat(value))] || '';
     },
 
     type: 'CSATDashboard'

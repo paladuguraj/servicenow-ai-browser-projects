@@ -228,6 +228,13 @@
   font-size: 12px;
 }
 
+.csat-dash .csat-dash-excluded {
+  display: block;
+  font-size: 11px;
+  color: #6b7580;
+  margin-top: 2px;
+}
+
 .csat-dash .csat-dash-avg {
   display: block;
   font-size: 12px;

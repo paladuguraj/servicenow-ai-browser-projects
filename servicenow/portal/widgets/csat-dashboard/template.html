@@ -152,6 +152,7 @@
                 <strong>{{q.name}}</strong>
                 <span class="text-muted">{{q.survey}}</span>
                 <span class="csat-dash-avg" ng-if="q.average !== null">Average {{q.average}}<span ng-if="q.maxValue"> / {{q.maxValue}}</span> &middot; {{q.total}} answers</span>
+                <span class="csat-dash-excluded" ng-if="q.excluded">{{q.excluded}} not counted (no current answer option, e.g. left unanswered)</span>
               </div>
               <div class="csat-dash-hbar" ng-repeat="o in q.options track by $index">
                 <div class="csat-dash-hbar-label">{{o.label}}</div>

@@ -429,7 +429,7 @@ Questions with the same name share a column. A skipped question
 | Tiles and status chart | instances counted by `state`: complete = responded, ready/wip = awaiting, canceled/expired |
 | Sent vs responses | instances by sent month beside completed instances by `taken_on` month |
 | By survey | instances by `metric_type` and `state` |
-| How people answered | `asmt_metric_result` for rating questions (scale, numericscale, boolean, choice), counted per `metric_definition`; the average uses each option's value |
+| How people answered | `asmt_metric_result` for rating questions (scale, numericscale, boolean, choice), counted per `metric_definition`; the average uses each option's value. An answer whose option was deleted counts towards the current option with the same value. Answers that match no current option (such as the old 0 on New Numeric Scale) are left out of the counts, the average and the exports, and the page shows how many |
 | Latest comments | `asmt_metric_result.string_value` for string questions |
 | Latest responses | the 25 most recent completed instances, with the case account or CSAT request company |
 
