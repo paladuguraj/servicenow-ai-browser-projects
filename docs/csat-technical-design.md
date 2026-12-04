@@ -454,11 +454,14 @@ skip recipients until they become eligible.
 ## 8. Deployment
 
 Everything is defined in code under `servicenow/` and applied by idempotent
-scripts in `scripts/`. Credentials come from `.env`, or another file via
-`ENV_FILE`. Every deploy script prints its target before writing.
+scripts in `scripts/`. Credentials come from Cursor Secrets / process
+environment variables (`SN_INSTANCE_URL`, `SN_USERNAME`, `SN_PASSWORD`), or a
+local gitignored `.env` (or another path via `ENV_FILE`). Never commit `.env`,
+password templates, or `env.example`. Every deploy script prints its target
+before writing.
 
 ```bash
-cp env.example .env.target
+# Create a local gitignored .env.target with SN_* credentials first.
 ENV_FILE=.env.target npm run preflight:csat
 ENV_FILE=.env.target npm run updateset:begin "CSAT Survey Portal"
 ENV_FILE=.env.target npm run deploy:csat

@@ -9,17 +9,17 @@ so re-running is safe.
 
 ## 1. Point at the target instance
 
-Keep one credentials file per instance and select it with `ENV_FILE`:
+Supply credentials via Cursor Secrets / process environment variables
+(`SN_INSTANCE_URL`, `SN_USERNAME`, `SN_PASSWORD`), or a local gitignored `.env`.
+Never commit `.env`, password templates, or `env.example`.
+
+For multiple instances, keep one gitignored credentials file per target and
+select it with `ENV_FILE`:
 
 ```bash
-cp env.example .env.target
+# Create a local gitignored file such as .env.target with SN_INSTANCE_URL,
+# SN_USERNAME, and SN_PASSWORD (do not commit it).
 ENV_FILE=.env.target npm run preflight:csat
-```
-
-```
-SN_INSTANCE_URL=https://<target>.service-now.com
-SN_USERNAME=<admin user>
-SN_PASSWORD=<password>
 ```
 
 The account needs `admin` (it writes to `sys_db_object`, `sys_dictionary`,

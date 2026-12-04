@@ -1,7 +1,13 @@
 # Credentials - never commit
+.env
+.env.*
+.envrc
 creds.txt
-*.env
-.env*
+credentials.json
+secrets.json
+.secrets/
+*.pem
+*.key
 
 # Dependencies
 node_modules/
