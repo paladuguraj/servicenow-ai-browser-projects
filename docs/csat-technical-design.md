@@ -394,28 +394,38 @@ The Survey Management Dashboard (`/csat?id=csat_dashboard`, menu item
 Results page. Deployed by `scripts/deploy-csat-dashboard.js`; all numbers
 come from `CSATDashboard`.
 
-Two tabs, each a fixed slice of `asmt_assessment_instance`:
+One page. The Method filter defaults to **All methods** and can narrow it to
+one method. A method is a fixed set of surveys (`metric_type`), whatever raised
+them:
 
-| Tab | Condition |
+| Method | Surveys |
 |---|---|
-| Case Auto CSAT | `trigger_table=sn_customerservice_case` |
-| CSAT Manual Tool (Manual and Schedule surveys) | `trigger_table=u_x_csat_survey_request` |
+| Case Auto CSAT | those named in `csat.dashboard.case_surveys` (default `Closed Case Survey`) |
+| CSAT Manual Tool - Manual | Managed Network Services Survey - Manual |
+| CSAT Manual Tool - Schedule | Managed Network Services Survey - Schedule |
+
+Only these surveys are counted, including in the exports and the platform
+links. An unknown method shows All methods; old `?program=case` links open
+Case Auto CSAT.
 
 The date range filters on when the survey was sent (`sys_created_on`), in
 the viewer's time zone. It is charted by month, or by year for "All time" and
-ranges over two years. The survey filter narrows the tab to one survey
-(`metric_type`). On the Case Auto CSAT tab it offers only the surveys named in
-`csat.dashboard.case_surveys` (default `Closed Case Survey`). Every number
-on the tab, including "All surveys", the exports and the platform links,
-counts only those surveys. A survey ID outside the list is ignored, and an
-empty list shows nothing.
+ranges over two years.
+
+The satisfaction score uses the answers to rating-scale questions (scale and
+numericscale), including questions since taken off a survey. "Satisfied" is
+the share of answers in each question's top two options (4 or 5 on 1 to 5),
+and the average is the mean answer value. Every answer weighs the same, so the
+method with the most responses carries the most weight. The By method table
+shows the same score for each method, and its method names narrow the page to
+that method.
 
 Exports follow the filters last applied:
 
 | Format | Produced by | Contents |
 |---|---|---|
-| CSV | Browser, from the `export` action | One row per survey sent: number, survey, account, case number or requester, recipient, status, sent, due and taken dates, and one column per question |
-| Excel | Browser, as a real `.xlsx` (a minimal workbook in an uncompressed zip) | A Summary sheet (tiles, trend, by survey, answer distributions) and a Surveys sheet with the CSV rows |
+| CSV | Browser, from the `export` action | One row per survey sent: number, survey, method, account, case number or requester, recipient, status, sent, due and taken dates, and one column per question |
+| Excel | Browser, as a real `.xlsx` (a minimal workbook in an uncompressed zip) | A Summary sheet (score, tiles, trend, by method, answer distributions) and a Surveys sheet with the CSV rows |
 | PDF | `sn_pdfgeneratorutils.PDFGenerationAPI`, attached to the requesting user and replacing their previous one | The dashboard with bar charts, and the latest 500 responses with their answers |
 
 CSV and Excel are capped at 10,000 surveys; the page says so when the cap is
@@ -428,10 +438,18 @@ Questions with the same name share a column. A skipped question
 |---|---|
 | Tiles and status chart | instances counted by `state`: complete = responded, ready/wip = awaiting, canceled/expired |
 | Sent vs responses | instances by sent month beside completed instances by `taken_on` month |
-| By survey | instances by `metric_type` and `state` |
+| By method | instances by `metric_type` and `state`, mapped to their method, with each method's score |
 | How people answered | `asmt_metric_result` for rating questions (scale, numericscale, boolean, choice), counted per `metric_definition`; the average uses each option's value. An answer whose option was deleted counts towards the current option with the same value. Answers that match no current option (such as the old 0 on New Numeric Scale) are left out of the counts, the average and the exports, and the page shows how many |
 | Latest comments | `asmt_metric_result.string_value` for string questions |
-| Latest responses | the 25 most recent completed instances, with the case account or CSAT request company |
+| Latest responses | the 25 most recent completed instances, with their method and the case account or CSAT request company; sortable by method, taken date, account and rating |
+
+Closed Case Survey asks the same questions as the Managed Network Services
+surveys: "Overall Service Quality" (required, Very Satisfied to Very
+Dissatisfied, 5 to 1) and the optional "Additional Comments". They are loaded
+with `node scripts/load-survey-questions.js docs/case-survey-questions.json
+--apply`, which deactivates the earlier "New Numeric Scale" question. Its
+answers stay on the dashboard, marked "No longer asked". Surveys already sent
+keep the questions they were sent with.
 
 The "Open in the platform" links open the same filters as
 `asmt_assessment_instance` and `asmt_metric_result` lists.

@@ -4,12 +4,46 @@
   margin: 0 0 12px;
 }
 
-.csat-dash .csat-dash-tabs {
-  margin-bottom: 16px;
+.csat-dash .csat-dash-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 1px solid #c9dcf0;
+  border-radius: 4px;
+  background: #f1f7fd;
+  padding: 14px 16px;
+  margin-bottom: 12px;
 }
 
-.csat-dash .csat-dash-tabs > li > a {
+.csat-dash .csat-dash-score-main {
+  text-align: center;
+  min-width: 130px;
+  padding-right: 24px;
+}
+
+.csat-dash .csat-dash-score-value {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #0b5cab;
+}
+
+.csat-dash .csat-dash-score-label {
+  font-size: 12px;
   font-weight: 600;
+  color: #25313d;
+}
+
+.csat-dash .csat-dash-score-note {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.csat-dash .csat-dash-sort,
+.csat-dash .csat-dash-sort:hover {
+  color: inherit;
+  text-decoration: none;
 }
 
 .csat-dash .csat-dash-apply {
