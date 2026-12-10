@@ -6,15 +6,15 @@
     </div>
     <div class="panel-body">
 
-      <ul class="nav nav-tabs csat-dash-tabs" role="tablist">
-        <li ng-repeat="p in c.data.options.programs track by p.id" ng-class="{active: c.filters.program === p.id}" role="presentation">
-          <a href="" role="tab" ng-click="c.selectProgram(p.id)">{{p.label}}</a>
-        </li>
-      </ul>
-
       <div class="alert alert-danger m-t" ng-if="c.error">{{c.error}}</div>
 
       <div class="row csat-dash-filters">
+        <div class="form-group col-sm-6 col-md-3">
+          <label for="dash-method">Method</label>
+          <select id="dash-method" class="form-control" ng-model="c.filters.method" ng-change="c.selectMethod(c.filters.method)">
+            <option ng-repeat="m in c.data.options.methods track by m.id" value="{{m.id}}">{{m.label}}</option>
+          </select>
+        </div>
         <div class="form-group col-sm-6 col-md-3">
           <label for="dash-range">Surveys sent</label>
           <select id="dash-range" class="form-control" ng-model="c.filters.range" ng-change="c.onRangeChange()">
@@ -29,13 +29,6 @@
           <label for="dash-to">To</label>
           <input id="dash-to" type="date" class="form-control" ng-model="c.filters.to"/>
         </div>
-        <div class="form-group col-sm-6 col-md-3">
-          <label for="dash-survey">Survey</label>
-          <select id="dash-survey" class="form-control" ng-model="c.filters.survey" ng-change="c.load()">
-            <option value="">All surveys</option>
-            <option ng-repeat="s in c.data.dashboard.surveys track by s.sys_id" value="{{s.sys_id}}">{{s.name}}</option>
-          </select>
-        </div>
         <div class="form-group col-sm-6 col-md-2 csat-dash-apply">
           <button type="button" class="btn btn-primary" ng-click="c.load()" ng-disabled="c.loading">
             {{c.loading ? 'Loading...' : 'Refresh'}}
@@ -44,10 +37,29 @@
       </div>
 
       <p class="text-muted csat-dash-scope">
-        {{c.data.dashboard.program.label}} &middot;
+        {{c.data.dashboard.method.label}} &middot;
         <span ng-if="c.data.dashboard.range.from">sent {{c.data.dashboard.range.from}} to {{c.data.dashboard.range.to}}</span>
         <span ng-if="!c.data.dashboard.range.from">all surveys ever sent</span>
       </p>
+
+      <div class="csat-dash-score" ng-class="{'csat-dash-busy': c.loading}">
+        <div class="csat-dash-score-main">
+          <div class="csat-dash-score-value">{{c.score.satisfied}}</div>
+          <div class="csat-dash-score-label">Satisfied</div>
+        </div>
+        <div class="csat-dash-score-main">
+          <div class="csat-dash-score-value">{{c.score.average}}</div>
+          <div class="csat-dash-score-label">Average rating</div>
+        </div>
+        <div class="csat-dash-score-main">
+          <div class="csat-dash-score-value">{{c.data.dashboard.score.answers}}</div>
+          <div class="csat-dash-score-label">Rated answers</div>
+        </div>
+        <p class="csat-dash-score-note text-muted">
+          Satisfaction score: the share of 1 to 5 rating answers in the top two options (4 or 5), and their
+          average. Every answer counts the same, whichever method it came from.
+        </p>
+      </div>
 
       <div class="row csat-dash-tiles" ng-class="{'csat-dash-busy': c.loading}">
         <div class="csat-dash-tile-col" ng-repeat="t in c.tiles track by $index">
@@ -117,29 +129,39 @@
       </div>
 
       <div class="csat-dash-card">
-        <h3>By survey</h3>
-        <table class="table table-condensed csat-dash-table" ng-if="c.data.dashboard.bySurvey.length">
+        <h3>By method</h3>
+        <table class="table table-condensed csat-dash-table">
           <thead>
-            <tr><th>Survey</th><th class="csat-dash-wide">Sent / responded</th><th class="text-right">Sent</th><th class="text-right">Responses</th><th class="text-right">Rate</th></tr>
+            <tr>
+              <th>Method</th><th class="csat-dash-wide">Sent / responded</th><th class="text-right">Sent</th><th class="text-right">Responses</th>
+              <th class="text-right">Rate</th><th class="text-right">Rated answers</th><th class="text-right">Average</th><th class="text-right">Satisfied</th>
+            </tr>
           </thead>
           <tbody>
-            <tr ng-repeat="s in c.data.dashboard.bySurvey track by $index">
-              <td>{{s.name}}</td>
+            <tr ng-repeat="m in c.data.dashboard.byMethod track by m.id">
+              <td>
+                <a href="" ng-if="c.data.dashboard.method.id === 'all'" ng-click="c.selectMethod(m.id)" title="Show only {{m.label}}">{{m.label}}</a>
+                <span ng-if="c.data.dashboard.method.id !== 'all'">{{m.label}}</span>
+                <div class="text-muted small">{{m.surveys}}</div>
+              </td>
               <td>
                 <div class="csat-dash-hbar-track">
-                  <div class="csat-dash-hbar-fill csat-dash-sent" ng-style="{width: c.width(s.sent, c.surveyMax)}"></div>
+                  <div class="csat-dash-hbar-fill csat-dash-sent" ng-style="{width: c.width(m.sent, c.methodMax)}"></div>
                 </div>
                 <div class="csat-dash-hbar-track csat-dash-thin">
-                  <div class="csat-dash-hbar-fill csat-dash-responded" ng-style="{width: c.width(s.responded, c.surveyMax)}"></div>
+                  <div class="csat-dash-hbar-fill csat-dash-responded" ng-style="{width: c.width(m.responded, c.methodMax)}"></div>
                 </div>
               </td>
-              <td class="text-right">{{s.sent}}</td>
-              <td class="text-right">{{s.responded}}</td>
-              <td class="text-right">{{s.responseRate}}%</td>
+              <td class="text-right">{{m.sent}}</td>
+              <td class="text-right">{{m.responded}}</td>
+              <td class="text-right">{{m.responseRate}}%</td>
+              <td class="text-right">{{m.score.answers}}</td>
+              <td class="text-right">{{m.text.average}}</td>
+              <td class="text-right">{{m.text.satisfied}}</td>
             </tr>
           </tbody>
         </table>
-        <p class="text-muted" ng-if="!c.data.dashboard.bySurvey.length">No surveys in this period.</p>
+        <a href="" class="small" ng-if="c.data.dashboard.method.id !== 'all'" ng-click="c.selectMethod('all')">Show all methods</a>
       </div>
 
       <div class="csat-dash-card">
@@ -150,7 +172,8 @@
             <div class="csat-dash-question">
               <div class="csat-dash-question-head">
                 <strong>{{q.name}}</strong>
-                <span class="text-muted">{{q.survey}}</span>
+                <span class="text-muted">{{q.methodLabel || q.survey}}</span>
+                <span class="label label-default" ng-if="q.retired" title="Answers given before this question was taken off the survey">No longer asked</span>
                 <span class="csat-dash-avg" ng-if="q.average !== null">Average {{q.average}}<span ng-if="q.maxValue"> / {{q.maxValue}}</span> &middot; {{q.total}} answers</span>
                 <span class="csat-dash-excluded" ng-if="q.excluded">{{q.excluded}} not counted (no current answer option, e.g. left unanswered)</span>
               </div>
@@ -173,11 +196,20 @@
             <div class="csat-dash-scroll" ng-if="c.data.dashboard.recent.length">
               <table class="table table-condensed table-striped csat-dash-table">
                 <thead>
-                  <tr><th>Survey</th><th>Taken</th><th>By</th><th>Account</th><th>From</th><th>Rating</th></tr>
+                  <tr>
+                    <th>Survey</th>
+                    <th><a href="" class="csat-dash-sort" ng-click="c.sortRecent('method')">Method <span ng-if="c.recentSort.field === 'method'">{{c.recentSort.reverse ? '&#9660;' : '&#9650;'}}</span></a></th>
+                    <th><a href="" class="csat-dash-sort" ng-click="c.sortRecent('taken_sort')">Taken <span ng-if="c.recentSort.field === 'taken_sort'">{{c.recentSort.reverse ? '&#9660;' : '&#9650;'}}</span></a></th>
+                    <th>By</th>
+                    <th><a href="" class="csat-dash-sort" ng-click="c.sortRecent('account')">Account <span ng-if="c.recentSort.field === 'account'">{{c.recentSort.reverse ? '&#9660;' : '&#9650;'}}</span></a></th>
+                    <th>From</th>
+                    <th><a href="" class="csat-dash-sort" ng-click="c.sortRecent('rating')">Rating <span ng-if="c.recentSort.field === 'rating'">{{c.recentSort.reverse ? '&#9660;' : '&#9650;'}}</span></a></th>
+                  </tr>
                 </thead>
                 <tbody>
-                  <tr ng-repeat="r in c.data.dashboard.recent track by r.sys_id">
+                  <tr ng-repeat="r in c.data.dashboard.recent | orderBy:c.recentSort.field:c.recentSort.reverse track by r.sys_id">
                     <td><a ng-href="{{c.instanceUrl(r.sys_id)}}" target="_blank">{{r.number}}</a><div class="text-muted small">{{r.survey}}</div></td>
+                    <td>{{r.method}}</td>
                     <td>{{r.taken_on}}</td>
                     <td>{{r.user}}</td>
                     <td>{{r.account}}</td>
@@ -196,7 +228,7 @@
             <div class="csat-dash-scroll">
               <div class="csat-dash-comment" ng-repeat="m in c.data.dashboard.comments track by $index">
                 <div>&ldquo;{{m.text}}&rdquo;</div>
-                <div class="text-muted small">{{m.user}} &middot; {{m.on}} &middot; {{m.survey}}</div>
+                <div class="text-muted small">{{m.user}} &middot; {{m.on}} &middot; {{m.method || m.survey}}</div>
               </div>
             </div>
             <p class="text-muted" ng-if="!c.data.dashboard.comments.length">No comments in this period.</p>

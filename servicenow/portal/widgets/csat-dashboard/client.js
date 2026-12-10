@@ -4,12 +4,12 @@ api.controller = function($scope, $location) {
     function syncFilters() {
         var d = c.data.dashboard;
         c.filters = {
-            program: d.program.id,
+            method: d.method.id,
             range: d.range.id,
             from: d.range.from ? toDate(d.range.from) : null,
-            to: d.range.to ? toDate(d.range.to) : null,
-            survey: d.survey || ''
+            to: d.range.to ? toDate(d.range.to) : null
         };
+        c.score = scoreText(d.score);
         c.tiles = [
             { label: 'Surveys sent', value: d.summary.sent },
             { label: 'Responses received', value: d.summary.responded },
@@ -19,7 +19,15 @@ api.controller = function($scope, $location) {
         ];
         c.trendMax = Math.max.apply(null, [1].concat(d.trend.buckets.map(function(b) { return Math.max(b.sent, b.responded); })));
         c.stateMax = Math.max.apply(null, [1].concat(d.states.map(function(s) { return s.count; })));
-        c.surveyMax = Math.max.apply(null, [1].concat(d.bySurvey.map(function(s) { return s.sent; })));
+        c.methodMax = Math.max.apply(null, [1].concat(d.byMethod.map(function(m) { return m.sent; })));
+        d.byMethod.forEach(function(m) { m.text = scoreText(m.score); });
+    }
+
+    function scoreText(score) {
+        return {
+            satisfied: score.satisfiedPercent === null ? '-' : score.satisfiedPercent + '%',
+            average: score.average === null ? '-' : score.average + (score.maxValue ? ' / ' + score.maxValue : '')
+        };
     }
 
     function toDate(value) {
@@ -43,11 +51,10 @@ api.controller = function($scope, $location) {
         c.loading = true;
         c.server.get({
             action: 'load',
-            program: c.filters.program,
+            method: c.filters.method,
             range: c.filters.range,
             from: toValue(c.filters.from),
-            to: toValue(c.filters.to),
-            survey: c.filters.survey
+            to: toValue(c.filters.to)
         }).then(function(response) {
             c.loading = false;
             c.data.dashboard = response.data.dashboard;
@@ -58,12 +65,17 @@ api.controller = function($scope, $location) {
         });
     };
 
-    c.selectProgram = function(id) {
-        if (c.filters.program === id) return;
-        c.filters.program = id;
-        c.filters.survey = '';
-        $location.search('program', id);
+    c.selectMethod = function(id) {
+        c.filters.method = id;
+        $location.search('program', null);
+        $location.search('method', id === 'all' ? null : id);
         c.load();
+    };
+
+    c.recentSort = { field: 'taken_sort', reverse: true };
+    c.sortRecent = function(field) {
+        c.recentSort.reverse = c.recentSort.field === field ? !c.recentSort.reverse : false;
+        c.recentSort.field = field;
     };
 
     c.onRangeChange = function() {
@@ -91,16 +103,15 @@ api.controller = function($scope, $location) {
         var d = c.data.dashboard;
         return {
             action: action,
-            program: d.program.id,
+            method: d.method.id,
             range: d.range.id,
             from: d.range.from,
-            to: d.range.to,
-            survey: d.survey
+            to: d.range.to
         };
     }
 
     function fileName(extension) {
-        return 'survey-dashboard-' + c.data.dashboard.program.id + '-' + new Date().toISOString().slice(0, 10) + '.' + extension;
+        return 'survey-dashboard-' + c.data.dashboard.method.id + '-' + new Date().toISOString().slice(0, 10) + '.' + extension;
     }
 
     function saveBlob(blob, name) {
@@ -127,10 +138,10 @@ api.controller = function($scope, $location) {
     }
 
     function surveyTable(result) {
-        var header = ['Survey number', 'Survey', 'Account', 'From', 'Sent to', 'Status', 'Sent on', 'Due on', 'Responded', 'Taken on']
+        var header = ['Survey number', 'Survey', 'Method', 'Account', 'From', 'Sent to', 'Status', 'Sent on', 'Due on', 'Responded', 'Taken on']
             .concat(result.questions);
         var rows = result.rows.map(function(r) {
-            return [r.number, r.survey, r.account, r.source, r.user, r.state, r.sent_on, r.due_on,
+            return [r.number, r.survey, r.method, r.account, r.source, r.user, r.state, r.sent_on, r.due_on,
                 r.responded ? 'Yes' : 'No', r.taken_on].concat(result.questions.map(function(q) {
                 return r.answers[q] || '';
             }));
@@ -167,10 +178,13 @@ api.controller = function($scope, $location) {
             if (!result) return;
             var d = c.data.dashboard;
             var summary = [
-                ['Survey Management Dashboard', d.program.label],
+                ['Survey Management Dashboard', d.method.label],
                 ['Period', d.range.from ? d.range.from + ' to ' + d.range.to : 'All time'],
-                ['Survey', d.surveyName],
                 ['Generated', new Date().toLocaleString()],
+                [],
+                ['Satisfied % (top two answers)', d.score.satisfiedPercent === null ? '' : d.score.satisfiedPercent],
+                ['Average rating', d.score.average === null ? '' : d.score.average],
+                ['Rated answers', d.score.answers],
                 [],
                 ['Surveys sent', d.summary.sent],
                 ['Responses received', d.summary.responded],
@@ -181,10 +195,15 @@ api.controller = function($scope, $location) {
                 ['Period', 'Sent', 'Responses']
             ];
             d.trend.buckets.forEach(function(b) { summary.push([b.label, b.sent, b.responded]); });
-            summary.push([], ['Survey', 'Sent', 'Responses', 'Response rate %']);
-            d.bySurvey.forEach(function(s) { summary.push([s.name, s.sent, s.responded, s.responseRate]); });
+            summary.push([], ['Method', 'Surveys', 'Sent', 'Responses', 'Response rate %', 'Rated answers', 'Average rating', 'Satisfied %']);
+            d.byMethod.forEach(function(m) {
+                summary.push([m.label, m.surveys, m.sent, m.responded, m.responseRate, m.score.answers,
+                    m.score.average === null ? '' : m.score.average,
+                    m.score.satisfiedPercent === null ? '' : m.score.satisfiedPercent]);
+            });
             d.questions.forEach(function(q) {
-                summary.push([], [q.name + ' (' + q.survey + ')', 'Count', '%', 'Average', q.average === null ? '' : q.average]);
+                var title = q.name + ' (' + (q.methodLabel || q.survey) + (q.retired ? ', no longer asked' : '') + ')';
+                summary.push([], [title, 'Count', '%', 'Average', q.average === null ? '' : q.average]);
                 q.options.forEach(function(o) { summary.push([o.label, o.count, o.percent]); });
             });
 
